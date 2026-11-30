@@ -32,6 +32,8 @@
 - [ ] Pitch 7.25 as persistent per-key tuning table (CLAP tuning stays per-note)
 - [x] Move onto the DPF fork (erickampman/DPF) with own DGL_NAMESPACE (2026-10-23)
 - [ ] Use uw-core's uw::ump for UMP decode, as StruckKit does
+- [ ] CV Mixer CC follows MIDI 2.0 per-note controllers: it reads only channel CC (CVMixerModule.cpp), so
+      registered per-note controller #1 (KeyboardEDO's default Per note controller scope) never reaches it
 
 ## Save and Load (2026-10-27)
 - [x] Save / Load in the header write the patch as the factory presets' JSON and read it back (src/UI/PresetFile.hpp),
