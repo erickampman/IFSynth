@@ -1,0 +1,122 @@
+{
+  "app": { "name": "IFSynth", "version": "0.9.1" },
+  "plugin": { "format": "clap", "id": "com.unlikelyware.ifsynth" },
+  "meta": { "author": "Unlikelyware", "createdAt": "2026-12-06T12:00:00Z", "name": "FractalOrgan" },
+  "schema": "ifsynth.preset",
+  "schemaVersion": 1,
+  "state": {
+    "parameterState": {
+      "Global": {
+        "voiceMode": "3",
+        "glide": "0.010000",
+        "vcaEnv": "0",
+        "spread": "0.800000",
+        "sinLevel": "0.220000",
+        "ifsLevel": "0.300000",
+        "velocityAmp": "0"
+      },
+      "SinOsc1": {
+        "pitch": "2",
+        "fine": "0.000000",
+        "detune": "0.000000",
+        "waveform": "0",
+        "pitchModSrc": "0",
+        "freqModLevel": "0.000000"
+      },
+      "IFSOsc1": {
+        "pitch": "0.000000",
+        "fine": "0.000000",
+        "detune": "3.000000",
+        "bx": "0.400000",
+        "by": "0.950000",
+        "startEndY": "-1.000000",
+        "ifs1Squash": "0.300000",
+        "ifs2Squash": "0.300000",
+        "smoothing": "0.600000",
+        "iterations": "0",
+        "pitchModSrc": "1",
+        "pitchModLevel": "0.006000",
+        "bxModSrc": "0",
+        "bxModLevel": "0.000000",
+        "byModSrc": "0",
+        "byModLevel": "0.000000",
+        "sq1ModSrc": "0",
+        "sq1ModLevel": "0.000000",
+        "sq2ModSrc": "0",
+        "sq2ModLevel": "0.000000",
+        "syncMode": "0"
+      },
+      "LPF1": {
+        "frequency": "3.500000",
+        "q": "1.000000",
+        "keyTrack": "0.500000",
+        "cutoffModSrc": "0",
+        "cutoffModLevel": "0.000000"
+      },
+      "IFSEnv1": {
+        "duration": "0.400000",
+        "blueX": "0.020000",
+        "blueY": "1.000000",
+        "greenX": "0.850000",
+        "greenY": "1.000000",
+        "ifs1Squash": "0.000000",
+        "ifs2Squash": "0.000000",
+        "ifs3Squash": "0.000000",
+        "smoothing": "1.000000",
+        "iterations": "0",
+        "holdMode": "2",
+        "legatoMode": "1",
+        "scaleRelease": "0"
+      },
+      "IFSEnv2": {
+        "duration": "1.000000",
+        "blueX": "0.150000",
+        "blueY": "1.000000",
+        "greenX": "0.450000",
+        "greenY": "0.500000",
+        "ifs1Squash": "0.200000",
+        "ifs2Squash": "0.200000",
+        "ifs3Squash": "0.200000",
+        "smoothing": "0.500000",
+        "iterations": "2",
+        "holdMode": "2",
+        "legatoMode": "1",
+        "scaleRelease": "0"
+      },
+      "IFSLFO1": {
+        "frequency": "2.600000",
+        "bx": "0.000000",
+        "by": "1.000000",
+        "startEndY": "-1.000000",
+        "ifs1Squash": "0.000000",
+        "ifs2Squash": "0.000000",
+        "smoothing": "1.000000",
+        "iterations": "0"
+      },
+      "IFSLFO2": {
+        "frequency": "0.000000",
+        "bx": "0.000000",
+        "by": "0.500000",
+        "startEndY": "-1.000000",
+        "ifs1Squash": "0.500000",
+        "ifs2Squash": "-0.500000",
+        "smoothing": "0.500000",
+        "iterations": "3"
+      },
+      "CVMixer1": {
+        "enableLFO": "1",
+        "enableEnv": "1",
+        "enableCC": "0",
+        "ccNumber": "1",
+        "mode": "0"
+      },
+      "CVMixer2": {
+        "enableLFO": "1",
+        "enableEnv": "1",
+        "enableCC": "0",
+        "ccNumber": "1",
+        "mode": "0"
+      }
+    }
+  }
+}
