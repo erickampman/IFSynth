@@ -140,6 +140,29 @@ Four dropdowns across the top, four knobs under them.
 ## Presets {#presets}
 The **Preset** menu, right of the IFSynth wordmark in the top strip, recalls a factory patch, applying every parameter it specifies at once. Parameters a preset doesn't mention are left at their current value. It shows `--` until you pick one.
 
+The factory presets, as the menu lists them:
+
+| Preset | Voices | Sound |
+|---|---|---|
+| DetuneSolo | Mono | The IFS oscillator hard-synced to Osc 2; CV Mix 1 (LFO 1 × Env 1) bends its pitch. |
+| FractalBass | Mono | A saw an octave down under the IFS oscillator; Env 2 snaps the filter shut. |
+| FractalDrift | Poly 10 | A slow, evolving drone: Env 1 loops a jagged shape, and the LFOs move both squashes. |
+| FractalOrgan | Poly 32 | An organ-like on/off envelope, a sine an octave down, and a slow chorus wobble. |
+| FractalPad | Poly 20 | A pad that fades in; LFO 2 slowly reshapes the oscillator, and Env 2 opens the filter. |
+| FractalPluck | Poly 20 | A plucked string: a short envelope closes the filter and reshapes the waveform. |
+| GlassBell | Poly 20 | A struck bell, with a sine an octave and a fifth up. |
+| LoopPulse | Poly 10 | Env 1 loops while a key is held, for a rhythmic, resonant pulse. |
+| ModWith5th | Poly 10 | Osc 2 an octave and a fifth up; LFO 1 and LFO 2 move `Split` and `Junction`. |
+| OctaveSolo | Mono | A long glide, with a saw an octave down under the IFS oscillator. |
+| PressurePad | Poly 10 | Pressure opens the filter, and Timbre (CC74) reshapes the oscillator. |
+| Scoop | Poly 10 | Env 1 scoops the pitch up into each note. |
+| SecondAndThirdSolo | Mono | The IFS oscillator about an octave and a fifth up, hard-synced to Osc 2. |
+| SplotchPercussion | Poly 10 | Short hits; CV Mix 1 throws the pitch around. |
+| SyncLead | Mono | Env 2 sweeps the synced IFS oscillator; the mod wheel (CC1) adds vibrato. |
+| VibratoBuildup | Poly 10 | Vibrato that builds as the note is held. |
+| WobbleBass | Mono | LFO 1 wobbles a resonant filter, over a sine an octave down. |
+| Wow | Poly 10 | The IFS oscillator hard-synced to Osc 2, and Env 2 sweeping the filter. |
+
 **Save** and **Load**, left of the Help button, write the patch to a file and read one back, through the system's file dialog. The first time, the dialog opens on **Documents/IFSynth**; after that, on the last folder you used.
 
 - A saved patch has every sound parameter and leaves out MPE; loading one sets those parameters and leaves MPE alone.

@@ -563,6 +563,121 @@ pitch to glide from.</li>
 the top strip, recalls a factory patch, applying every parameter it
 specifies at once. Parameters a preset doesn't mention are left at their
 current value. It shows <code>--</code> until you pick one.</p>
+<p>The factory presets, as the menu lists them:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Voices</th>
+<th>Sound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DetuneSolo</td>
+<td>Mono</td>
+<td>The IFS oscillator hard-synced to Osc 2; CV Mix 1 (LFO 1 × Env 1)
+bends its pitch.</td>
+</tr>
+<tr>
+<td>FractalBass</td>
+<td>Mono</td>
+<td>A saw an octave down under the IFS oscillator; Env 2 snaps the
+filter shut.</td>
+</tr>
+<tr>
+<td>FractalDrift</td>
+<td>Poly 10</td>
+<td>A slow, evolving drone: Env 1 loops a jagged shape, and the LFOs
+move both squashes.</td>
+</tr>
+<tr>
+<td>FractalOrgan</td>
+<td>Poly 32</td>
+<td>An organ-like on/off envelope, a sine an octave down, and a slow
+chorus wobble.</td>
+</tr>
+<tr>
+<td>FractalPad</td>
+<td>Poly 20</td>
+<td>A pad that fades in; LFO 2 slowly reshapes the oscillator, and Env 2
+opens the filter.</td>
+</tr>
+<tr>
+<td>FractalPluck</td>
+<td>Poly 20</td>
+<td>A plucked string: a short envelope closes the filter and reshapes
+the waveform.</td>
+</tr>
+<tr>
+<td>GlassBell</td>
+<td>Poly 20</td>
+<td>A struck bell, with a sine an octave and a fifth up.</td>
+</tr>
+<tr>
+<td>LoopPulse</td>
+<td>Poly 10</td>
+<td>Env 1 loops while a key is held, for a rhythmic, resonant
+pulse.</td>
+</tr>
+<tr>
+<td>ModWith5th</td>
+<td>Poly 10</td>
+<td>Osc 2 an octave and a fifth up; LFO 1 and LFO 2 move
+<code>Split</code> and <code>Junction</code>.</td>
+</tr>
+<tr>
+<td>OctaveSolo</td>
+<td>Mono</td>
+<td>A long glide, with a saw an octave down under the IFS
+oscillator.</td>
+</tr>
+<tr>
+<td>PressurePad</td>
+<td>Poly 10</td>
+<td>Pressure opens the filter, and Timbre (CC74) reshapes the
+oscillator.</td>
+</tr>
+<tr>
+<td>Scoop</td>
+<td>Poly 10</td>
+<td>Env 1 scoops the pitch up into each note.</td>
+</tr>
+<tr>
+<td>SecondAndThirdSolo</td>
+<td>Mono</td>
+<td>The IFS oscillator about an octave and a fifth up, hard-synced to
+Osc 2.</td>
+</tr>
+<tr>
+<td>SplotchPercussion</td>
+<td>Poly 10</td>
+<td>Short hits; CV Mix 1 throws the pitch around.</td>
+</tr>
+<tr>
+<td>SyncLead</td>
+<td>Mono</td>
+<td>Env 2 sweeps the synced IFS oscillator; the mod wheel (CC1) adds
+vibrato.</td>
+</tr>
+<tr>
+<td>VibratoBuildup</td>
+<td>Poly 10</td>
+<td>Vibrato that builds as the note is held.</td>
+</tr>
+<tr>
+<td>WobbleBass</td>
+<td>Mono</td>
+<td>LFO 1 wobbles a resonant filter, over a sine an octave down.</td>
+</tr>
+<tr>
+<td>Wow</td>
+<td>Poly 10</td>
+<td>The IFS oscillator hard-synced to Osc 2, and Env 2 sweeping the
+filter.</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Save</strong> and <strong>Load</strong>, left of the Help
 button, write the patch to a file and read one back, through the
 system's file dialog. The first time, the dialog opens on
