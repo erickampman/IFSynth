@@ -5,10 +5,13 @@ All notable changes to IFSynth. Versions follow the git tags; the format is
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-08
+
 ### Added
 
 - Ten factory presets: FractalPad, PressurePad and FractalDrift (pads), SyncLead, FractalBass
   and WobbleBass (mono), GlassBell, FractalPluck, FractalOrgan and LoopPulse.
+- The help page lists the factory presets, with their voices and a line on each.
 
 ## [0.9.1] - 2026-11-26
 
