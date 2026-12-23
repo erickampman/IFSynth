@@ -6,6 +6,7 @@
 #define IFSYNTH_TITLETEXT_HPP
 
 #include "NanoVG.hpp"
+#include "uw/dgl/VersionText.hpp"   // uw-core: the version after the wordmark
 
 #include <string>
 
@@ -18,9 +19,13 @@ public:
         : NanoSubWidget(parent), fColorA(colorA), fColorB(colorB)
     {
         createFontFromMemory("Almendra", fontData, fontDataSize, false);
+        fHasSans = loadSharedResources();   // DGL's DejaVu Sans, for the version
     }
 
     void setFontSize(float pt) { fFontSize = pt; }
+    // The version shown after the wordmark (uw-core's cmake/UwVersion.cmake), in the slot's
+    // width: the layout reserves room for it.
+    void setVersion(const char* version) { fVersion = version; }
 
 protected:
     void onNanoDisplay() override
@@ -40,12 +45,22 @@ protected:
         const float xB = boundsA.getX() + boundsA.getWidth();
 
         fillColor(fColorB);
-        text(xB, baseY, fPartB.c_str(), nullptr);
+        const float end = text(xB, baseY, fPartB.c_str(), nullptr);
+
+        if (fHasSans && !fVersion.empty())
+        {
+            const float k = fFontSize / 48.0f;   // the wordmark's scale
+            fontFace(NANOVG_DEJAVU_SANS_TTF);
+            uwversion::drawAt(*this, end + 8.0f * k, baseY + 6.0f * k, fVersion.c_str(), 12.0f * k,
+                              static_cast<float>(getWidth()), Color(150, 154, 162));
+        }
     }
 
 private:
     Color fColorA, fColorB;
     float fFontSize = 48.0f;
+    bool  fHasSans  = false;
+    std::string fVersion;
     const std::string fPartA = "IFS";
     const std::string fPartB = "ynth";
 

@@ -244,6 +244,7 @@ public:
         fTitleText = std::make_unique<TitleText>(this, EmbeddedResources::Almendra_RegularData,
                                                   EmbeddedResources::Almendra_RegularDataSize,
                                                   Color(222, 184, 135), Color(200, 109, 84));
+        fTitleText->setVersion("v" IFSYNTH_VERSION_DISPLAY);
 
         // Preset selector: not tied to a GroupBox (it applies to the whole patch), parented to
         // the UI itself like fMenu/fDumpBtn. Shares the generic Dropdown::Callback +
@@ -889,7 +890,7 @@ private:
         fLogo->setAbsolutePos(m, m + (topPad - logoH) / 2);
 
         const int titleX = m + static_cast<int>(fLogo->getWidth()) + gap;
-        const int titleW = static_cast<int>(260 * scale);
+        const int titleW = static_cast<int>(280 * scale);   // the wordmark, then the version
         fTitleText->setFontSize(48.0f * scale);
         fTitleText->setSize(static_cast<uint>(titleW), static_cast<uint>(topPad));
         fTitleText->setAbsolutePos(titleX, m);

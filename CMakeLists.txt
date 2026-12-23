@@ -140,6 +140,14 @@ set_target_properties(ifsynth_core PROPERTIES
 # in the plugin's own window. Nothing to link.
 # IFSYNTH_UW_CORE_DIR points at another uw-core clone (e.g. ../uw-core).
 set(IFSYNTH_UW_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/uw-core" CACHE PATH "uw-core source")
+# The version the editor's header shows: project(VERSION) with `git describe` added
+# (uw-core's cmake/UwVersion.cmake), so a dev build differs from a release built on its tag.
+# IFSYNTH_VERSION_STRING stays the plain number, for the CLAP descriptor.
+include("${IFSYNTH_UW_CORE_DIR}/cmake/UwVersion.cmake")
+uw_version_string(IFSYNTH_VERSION_DISPLAY "${PROJECT_VERSION}")
+message(STATUS "${PROJECT_NAME} version (shown): ${IFSYNTH_VERSION_DISPLAY}")
+# Only the editor's file gets it, so a commit (which configures again) rebuilds that file alone.
+set_property(SOURCE src/UI/IFSynthUI.cpp APPEND PROPERTY COMPILE_DEFINITIONS IFSYNTH_VERSION_DISPLAY="${IFSYNTH_VERSION_DISPLAY}")
 target_include_directories(ifsynth_core PRIVATE "${IFSYNTH_UW_CORE_DIR}/src")
 
 target_include_directories(ifsynth_core PUBLIC
