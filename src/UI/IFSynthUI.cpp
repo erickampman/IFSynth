@@ -31,28 +31,29 @@
 #include <string>
 #include <vector>
 
-#include "Dropdown.hpp"
+#include "uw/ui/BackingScale.hpp" // uw-ui: the shared widgets
+#include "uw/ui/Dropdown.hpp"
 #include "EmbeddedResources.hpp" // build-time codegen from Resources/* (see dpf/utils/res2c.py)
 #include "GeneratedPresets.h" // build-time codegen from Presets/*.json (see tools/gen_presets.py)
-#include "GroupBox.hpp"
-#include "HeaderButton.hpp"
-#include "HelpButton.hpp"
+#include "uw/ui/GroupBox.hpp"
+#include "uw/ui/HeaderButton.hpp"
+#include "uw/ui/HelpButton.hpp"
 #include "uw/dgl/HelpWindow.hpp"   // uw-core: the help page in its own window
 #include "IFSControl.hpp"
 #include "IFSEnvControl.hpp"
 #include "CPPTypes.hpp"         // DEFAULT_SAMPLE_RATE (the UIExporter's nominal rate below)
 #include "DistrhoPluginInfo.h"
 #include "IFSynthParams.h"
-#include "Knob.hpp"
-#include "Logo.hpp"
-#include "PopupMenu.hpp"
+#include "uw/ui/Knob.hpp"
+#include "uw/ui/Logo.hpp"
+#include "uw/ui/PopupMenu.hpp"
 #include "PresetDump.hpp" // dev-only JSON patch dumper (no-op unless IFSYNTH_PRESET_DUMP=1)
 #include "PresetFile.hpp" // Save / Load: the patch as preset JSON
 #include "PresetKeys.hpp"
-#include "Slider.hpp"
-#include "TabBar.hpp"
-#include "TitleText.hpp"
-#include "Toggle.hpp"
+#include "uw/ui/Slider.hpp"
+#include "uw/ui/TabBar.hpp"
+#include "uw/ui/TitleText.hpp"
+#include "uw/ui/Toggle.hpp"
 #include "plugin_gui.h"         // the C seam to src/plugin.cpp (the raw CLAP plugin)
 
 #include <cstdlib>
@@ -78,6 +79,7 @@ using DGL_NAMESPACE::TitleText;
 using DGL_NAMESPACE::SubWidget;
 using DGL_NAMESPACE::TabBar;
 using DGL_NAMESPACE::Toggle;
+using DGL_NAMESPACE::uiTheme;
 
 #if IFSYNTH_PRESET_DUMP
 // Dev-only "DUMP" button: a plain left-click writes the patch JSON. A button (not a keystroke or
@@ -157,6 +159,9 @@ public:
         fLpfModGroup = makeGroup("LPF Modulation", colNeutral());
         fAmpGroup  = makeGroup("Amp", colComb());
 
+        uiTheme().panel       = Color(21, 40, 40);   // teal
+        uiTheme().panelBorder = Color(44, 72, 72);
+
         fOscPad = std::make_unique<IFSControl>(fOscGroup.get(), this);
         fOscPad->setParamIds(kParamOscBx, kParamOscBy, kParamOscStartEndY, kParamOscSquash1, kParamOscSquash2);
 
@@ -213,6 +218,8 @@ public:
             knob->setLabel(s.name);
             knob->setAccentColor(accentFor(i));
             knob->configure(s.min, s.max, s.logarithmic, s.def);
+            // Tunings and depths go either way from 0. So do the LFOs' rates, but 0 there is only 1 Hz.
+            if (s.min == -s.max && s.def == 0.0f && i != kParamLfoRate && i != kParamLfo2Rate) knob->setOrigin(0.0f);
             knob->setRealValue(s.def, false);
             knob->setFormatter(formatterFor(i));
             fKnobs[i] = std::move(knob);
@@ -243,7 +250,7 @@ public:
         // "ynth" = middle (terracotta orange) band.
         fTitleText = std::make_unique<TitleText>(this, EmbeddedResources::Almendra_RegularData,
                                                   EmbeddedResources::Almendra_RegularDataSize,
-                                                  Color(222, 184, 135), Color(200, 109, 84));
+                                                  "IFS", Color(222, 184, 135), "ynth", Color(200, 109, 84));
         fTitleText->setVersion("v" IFSYNTH_VERSION_DISPLAY);
 
         // Preset selector: not tied to a GroupBox (it applies to the whole patch), parented to
@@ -1330,19 +1337,15 @@ struct GuiState {
 #endif
 };
 
-#ifdef __APPLE__
-extern "C" double ifs_gui_backing_scale(uintptr_t nsView);   // BackingScale_mac.mm
-#endif
-
 // Host units → UIExporter pixels. On macOS this is the backing scale of the window the editor is in
 // RIGHT NOW, deliberately not UIExporter::getScaleFactor(): DPF caches that once, possibly from the
 // wrong screen, and never updates it, while pugl maps mouse positions with the live value — see
-// BackingScale_mac.mm. On X11, CLAP sizes are already physical pixels, so there is nothing to convert
+// uw-ui's BackingScale_mac.mm. On X11, CLAP sizes are already physical pixels, so there is nothing to convert
 // (matching DPF's own CLAP wrapper, which scales on macOS only).
 double liveScale(const GuiState* gui)
 {
 #ifdef __APPLE__
-    return ifs_gui_backing_scale(gui->parentWindow);
+    return uw_ui_backing_scale(gui->parentWindow);
 #else
     (void)gui;
     return 1.0;

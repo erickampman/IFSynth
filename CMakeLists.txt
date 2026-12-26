@@ -16,8 +16,8 @@ set(CMAKE_CXX_STANDARD 20)          # PM framework uses std::numbers / std::span
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 if(APPLE)
-    # clap-wrapper's AUv2 wrapper is Objective-C++ (as are DPF's DistrhoUI_macOS.mm and our
-    # BackingScale_mac.mm).
+    # clap-wrapper's AUv2 wrapper is Objective-C++ (as are DPF's DistrhoUI_macOS.mm and
+    # uw-ui's BackingScale_mac.mm).
     enable_language(OBJCXX)
 endif()
 
@@ -149,6 +149,11 @@ message(STATUS "${PROJECT_NAME} version (shown): ${IFSYNTH_VERSION_DISPLAY}")
 # Only the editor's file gets it, so a commit (which configures again) rebuilds that file alone.
 set_property(SOURCE src/UI/IFSynthUI.cpp APPEND PROPERTY COMPILE_DEFINITIONS IFSYNTH_VERSION_DISPLAY="${IFSYNTH_VERSION_DISPLAY}")
 target_include_directories(ifsynth_core PRIVATE "${IFSYNTH_UW_CORE_DIR}/src")
+# uw-ui (git submodule): the editor's widgets, header-only. IFSYNTH_UW_UI_DIR points at another clone.
+# Its README has the knobs' settings (UW_UI_KNOBS and so on); this uses the defaults.
+set(IFSYNTH_UW_UI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/uw-ui" CACHE PATH "uw-ui source")
+add_subdirectory("${IFSYNTH_UW_UI_DIR}" "${CMAKE_BINARY_DIR}/uw-ui" EXCLUDE_FROM_ALL)
+target_link_libraries(ifsynth_core PRIVATE uw::ui)
 
 target_include_directories(ifsynth_core PUBLIC
     src                               # plugin_gui.h (the DSP <-> GUI seam)
@@ -167,10 +172,6 @@ target_link_libraries(ifsynth_core PUBLIC pm_framework dgl-opengl)
 add_dependencies(ifsynth_core generate_presets generate_resources)
 # FALSE = no WebView. On macOS this still adds DistrhoUI_macOS.mm (the editor's native window glue).
 dpf__add_plugin_specific_ui_sources(ifsynth_core FALSE)
-if(APPLE)
-    # The live Retina scale of the host window (see the file's header comment).
-    target_sources(ifsynth_core PRIVATE src/UI/BackingScale_mac.mm)
-endif()
 # Dev-only JSON patch dumper (keystroke → file); compiled out of release builds.
 if(IFSYNTH_PRESET_DUMP)
     target_compile_definitions(ifsynth_core PRIVATE IFSYNTH_PRESET_DUMP=1)
