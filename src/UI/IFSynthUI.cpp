@@ -218,6 +218,7 @@ public:
             knob->setLabel(s.name);
             knob->setAccentColor(accentFor(i));
             knob->configure(s.min, s.max, s.logarithmic, s.def);
+            knob->setInteger(s.integer);
             // Tunings and depths go either way from 0. So do the LFOs' rates, but 0 there is only 1 Hz.
             if (s.min == -s.max && s.def == 0.0f && i != kParamLfoRate && i != kParamLfo2Rate) knob->setOrigin(0.0f);
             knob->setRealValue(s.def, false);

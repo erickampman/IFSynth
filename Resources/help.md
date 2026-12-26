@@ -43,7 +43,7 @@ The window can be resized from the host; it keeps its proportions, and everythin
 
 ::: {.callout .callout-note .card}
 ## Using the Controls {#controls}
-- **Knobs:** Drag up to increase, down to decrease. Hold **Ctrl** while dragging (or scrolling) for finer steps. The scroll wheel also turns a knob. **Shift**-click returns a knob to its default. The ring round a knob fills up to its value; on the pitch, fine-tuning and **Depth** knobs, which go either way from 0, a small mark at the top shows 0, and the ring fills from there.
+- **Knobs:** Drag up to increase, down to decrease. Hold **Ctrl** while dragging (or scrolling) for finer steps. The scroll wheel also turns a knob. **CC #** moves in whole numbers, one per click. **Shift**-click returns a knob to its default. The ring round a knob fills up to its value; on the pitch, fine-tuning and **Depth** knobs, which go either way from 0, a small mark at the top shows 0, and the ring fills from there.
 - **Dropdowns:** Click to open the menu, then click a choice. Clicking outside the menu, pressing **Escape**, or switching to another window closes it without changing anything.
 - **Checkboxes and tabs:** Click to flip or select.
 - **Pads:** Drag the dots and regions directly; each pad's section below says what each part does.

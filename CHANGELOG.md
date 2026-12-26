@@ -10,6 +10,7 @@ All notable changes to IFSynth. Versions follow the git tags; the format is
 - The editor's knobs are flat: a solid cap with a pointer, and a ring in the panel's colour that
   shows the value. On the pitch, fine-tuning and Depth knobs the ring fills from 0, which has a
   small mark at the top.
+- The CC # knobs turn in whole steps, and a click of the wheel is one step.
 
 ## [0.9.5] - 2026-12-24
 
