@@ -1,67 +1,62 @@
 //
-//  ButterLow4.hpp — 4th-order (24 dB/oct) Butterworth low-pass as a cascade of two DF1 biquads.
-//  Vendored from PolygraphModular (BaseFramework). Self-contained: carries its own ButterCoeff
-//  struct so it doesn't drag in ButterLow.hpp / Pow2CircBuff. Coefficients are computed once per
-//  control block (recalc, which calls tan()); the inner loop is pure IIR arithmetic.
+//  ButterLow4.hpp — 4th-order (24 dB/oct) Butterworth low-pass as a cascade of two state-variable
+//  stages (trapezoidal integration, prewarped with tan()). Self-contained.
 //
-//  my1/my2 (stage-1 output history) serve double duty: denominator feedback for stage 1 AND
-//  numerator feed-forward (x[n-1], x[n-2]) for stage 2.
+//  At a fixed cutoff it responds exactly as the two direct-form biquads it replaced. The difference
+//  is what the state means: here it is each stage's own band-pass and low-pass value, not past
+//  outputs, so changing the cutoff can't turn it into a ramp (a loud burst when the cutoff closed)
+//  or pump it up (NaN under a fast LFO). See STABILITY.md.
+//
+//  Coefficients are computed once per control block (recalc, which calls tan()); the inner loop is
+//  pure arithmetic.
 //
 
 #ifndef IFSYNTH_BUTTERLOW4_HPP
 #define IFSYNTH_BUTTERLOW4_HPP
 
+#include <algorithm>
 #include <cmath>
+#include <numbers>
 
-// One biquad stage's coefficients (b0,b1,b2 feed-forward; a1,a2 feedback).
+// One stage's coefficients.
 struct ButterCoeff {
-    double b0, b1, b2;
-    double a1, a2;
+    double a1, a2, a3;
 };
 
-// Flat 2-tap history for one channel of the 4th-order cascade.
+// One channel's state: two integrators per stage.
 struct ButterLow4State {
-    double ix1 = 0, ix2 = 0;   // stage-1 input history  (x[n-1], x[n-2])
-    double my1 = 0, my2 = 0;   // mid (stage-1 output) history
-    double oy1 = 0, oy2 = 0;   // final output history
+    double band1 = 0, low1 = 0;   // stage 1
+    double band2 = 0, low2 = 0;   // stage 2
 
-    void clear() { ix1 = ix2 = my1 = my2 = oy1 = oy2 = 0.0; }
+    void clear() { band1 = low1 = band2 = low2 = 0.0; }
 };
 
 class ButterLow4 {
 public:
     explicit ButterLow4(double sampleRate)
-        : sampleRate_(sampleRate), q_(1.0)
+        : sampleRate_(sampleRate)
     {}
 
     void setSampleRate(double sr) { sampleRate_ = sr; }
     void reset()                  { state_.clear(); }
     ButterLow4State& getState()   { return state_; }
 
-    // Compute one stage's biquad coefficients. `k` is the stage's Butterworth pole-pair damping
+    // Compute one stage's coefficients. `k` is the stage's Butterworth pole-pair damping
     // (0.765367 / 1.847759); `q` scales it for resonance. Call once per block per stage.
     void recalc(double sampleRate, double cutoff, double k, double q, ButterCoeff* blc)
     {
+        // Floor: nothing below the audio band is useful here. In this argument order a NaN cutoff
+        // becomes the floor too.
+        cutoff = std::max(kMinCutoffHz, cutoff);
+
         // Clamp before tan() to avoid the asymptote at Nyquist.
         if (cutoff > sampleRate * 0.4999) cutoff = sampleRate * 0.4999;
 
-        // Bilinear-transform prewarping: tan(pi*fc/sr) corrects cutoff at high frequencies.
-        const double omega        = tan(M_PI * cutoff / sampleRate);
-        const double omegaSquared = omega * omega;
-        const double M            = k / q;
-
-        const double c0 = 1.0 + M * omega + omegaSquared;   // (K = 1, so KK = 1)
-        const double c1 = 2.0 * (omegaSquared - 1.0);
-        const double c2 = 1.0 - M * omega + omegaSquared;
-
-        // One reciprocal, three multiplications — not three separate divisions.
-        const double inv_c0 = 1.0 / c0;
-        const double b00    = omegaSquared * inv_c0;
-        blc->b0 = b00;
-        blc->b1 = 2.0 * b00;
-        blc->b2 = b00;
-        blc->a1 = c1 * inv_c0;
-        blc->a2 = c2 * inv_c0;
+        // Prewarping: tan(pi*fc/sr) puts the cutoff at the right place at high frequencies.
+        const double g = std::tan(std::numbers::pi * cutoff / sampleRate);
+        blc->a1 = 1.0 / (1.0 + g * (g + k / q));
+        blc->a2 = g * blc->a1;
+        blc->a3 = g * blc->a2;
     }
 
     // Process one sample with pre-computed stage coefficients.
@@ -70,31 +65,28 @@ public:
                                          const ButterCoeff& blc2,
                                          ButterLow4State& st)
     {
-        // Stage 1: standard 2nd-order DF1 biquad.
-        const double m = blc1.b0 * in
-                       + blc1.b1 * st.ix1 + blc1.b2 * st.ix2
-                       - blc1.a1 * st.my1 - blc1.a2 * st.my2;
-
-        // Stage 2: m is x[n]; my1/my2 are x[n-1]/x[n-2] for this stage.
-        const double y = blc2.b0 * m
-                       + blc2.b1 * st.my1 + blc2.b2 * st.my2
-                       - blc2.a1 * st.oy1 - blc2.a2 * st.oy2;
-
-        // Shift history.
-        st.ix2 = st.ix1;  st.ix1 = in;
-        st.my2 = st.my1;  st.my1 = m;
-        st.oy2 = st.oy1;  st.oy1 = y;
-
-        return (float)y;
+        const double mid = stage(in, blc1, st.band1, st.low1);
+        return (float)stage(mid, blc2, st.band2, st.low2);
     }
+
+    static constexpr double kMinCutoffHz = 20.0;   // lowest cutoff the filter will run at
 
     static constexpr double K_STAGE_1 = 0.765367;
     static constexpr double K_STAGE_2 = 1.847759;
 
 private:
+    static inline double stage(double in, const ButterCoeff& c, double& band, double& low)
+    {
+        const double v3 = in - low;
+        const double v1 = c.a1 * band + c.a2 * v3;         // band-pass
+        const double v2 = low + c.a2 * band + c.a3 * v3;   // low-pass
+        band = 2.0 * v1 - band;
+        low  = 2.0 * v2 - low;
+        return v2;
+    }
+
     ButterLow4State state_;
     double          sampleRate_;
-    double          q_;
 };
 
 #endif // IFSYNTH_BUTTERLOW4_HPP

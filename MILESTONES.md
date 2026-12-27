@@ -48,3 +48,22 @@
       (StruckGaussian 3f0c97c)
 - [x] By hand on Linux (2026-11-01): Save and Load (DPF's own dialog)
 - [x] By hand on the Mac (2026-11-01): Save and Load in Logic Pro (AUv2) and StageHand (CLAP)
+
+## Stability (2026-12-27)
+The review, its evidence and its limits: [STABILITY.md](STABILITY.md).
+
+### Fixes
+- [x] Low-pass (`ButterLow4`): replaced the direct-form biquads with a state-variable filter, which can't burst when the cutoff closes or run away when it moves fast. Same sound at a fixed cutoff
+- [x] Low-pass: the cutoff never goes below 20 Hz; the knob's range is unchanged
+- [ ] `LPFilterModule`: add a reset procedure that clears the state, as ModicumFM has
+- [ ] `FinalModule`: treat a non-finite input as 0 and clear the DC blocker's state; add a reset procedure that clears it too
+
+### Unit tests
+- [x] Closing cutoff (`pm_lpf_test`): in one step, over 100 ms, and to -14 octaves in 10 ms, at Q 1 and Q 20, 48 and 192 kHz; never much louder than the note, and nearly gone after 1 s
+- [x] Fast cutoff sweeps (`pm_lpf_test`): 16 to 128 Hz, 4 and 8 octaves deep, Q 2 to 20, stay finite and below full scale
+- [x] Low-pass response (`pm_lpf_test`): matches the textbook biquads at fixed cutoffs
+- [x] `ifs-clap`: a fast LFO on the cutoff, by the real modulation route, stays finite at 36 settings
+- [x] Low-pass poles (`pm_lpf_test`): inside the circle for any requested cutoff, zero and NaN included, Q 1 to 20, at 44.1 to 192 kHz
+- [ ] Reset: after a voice reset the low-pass gives silence for silence
+- [ ] IFS core: Squash at both ends, full depth, output within a fixed bound
+- [ ] Non-finite input: feed `FinalModule` NaN and infinity, then a sine; the output is finite throughout and the sine comes back

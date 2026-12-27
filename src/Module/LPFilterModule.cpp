@@ -1,10 +1,10 @@
 //
 //  LPFilterModule.cpp — 24 dB/oct Butterworth low-pass (IFSynth port of PM's LPFilterModule).
 //
-//  Two cascaded DF1 biquads (ButterLow4) per channel. Coefficients are recomputed once per
+//  Two cascaded state-variable stages (ButterLow4) per channel. Coefficients are recomputed once per
 //  16-sample control block: cutoff = pitchConverter->pitchToFrequency(pitch + freq-mods), Q is
 //  clamped to [1,20]. Freq/Q mod inputs are slew-limited (FMSlewLimiter) so a fast modulation
-//  signal can't destabilise the IIR. The inner loop is pure IIR arithmetic.
+//  signal doesn't step the cutoff. The inner loop is pure arithmetic.
 //
 
 #include <algorithm>

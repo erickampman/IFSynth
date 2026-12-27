@@ -370,6 +370,9 @@ target_link_libraries(pm-modroute-test PRIVATE pm_framework)
 add_executable(pm-voicemanager-test test/pm_voicemanager_test.cpp)
 target_link_libraries(pm-voicemanager-test PRIVATE pm_framework)
 
+add_executable(pm-lpf-test test/pm_lpf_test.cpp)
+target_link_libraries(pm-lpf-test PRIVATE pm_framework)
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     # pm-selftest only pulls in light headers → fully strict (optionally -Werror in CI).
     target_compile_options(pm-selftest PRIVATE -Wall -Wextra)
@@ -378,7 +381,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     endif()
     # tests that pull in vendored headers → relaxed (unused params in inline methods).
     foreach(t pm-module-test pm-sinosc-test pm-ifscore-test pm-adsr-test pm-modules-test pm-factory-test
-              pm-voice-test pm-voicemanager-test pm-modroute-test)
+              pm-voice-test pm-voicemanager-test pm-modroute-test pm-lpf-test)
         target_compile_options(${t} PRIVATE -Wall -Wno-unknown-pragmas -Wno-unused-parameter)
     endforeach()
 endif()
@@ -413,6 +416,9 @@ set_tests_properties(pm-modroute PROPERTIES PASS_REGULAR_EXPRESSION "ALL PASS")
 
 add_test(NAME pm-voicemanager COMMAND pm-voicemanager-test)
 set_tests_properties(pm-voicemanager PROPERTIES PASS_REGULAR_EXPRESSION "ALL PASS")
+
+add_test(NAME pm-lpf COMMAND pm-lpf-test)
+set_tests_properties(pm-lpf PROPERTIES PASS_REGULAR_EXPRESSION "ALL PASS")
 
 # The UI's Save / Load file format, without the UI.
 add_executable(ifs-presetfile-test test/ifs_presetfile_test.cpp)

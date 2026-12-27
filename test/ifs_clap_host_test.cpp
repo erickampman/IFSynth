@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "IFSynthParams.h"   // parameter ids/enums; header-only, nothing is linked from it
@@ -1116,6 +1117,43 @@ int main(int argc, char** argv) {
         const clap_event_midi_t midi1 = makeMidi1(0x90, uint8_t(kNote), 100);
         const double hz = pitchOfNote(lib, &midi1.header, kC4Hz, "MIDI 1.0 note-on (C4)");
         check(hz > 0.0, "MIDI 1.0 dialect reaches the engine");
+    }
+
+    // --- a fast, deep LFO on the filter cutoff never runs away ------------------------------------
+    // The real modulation route. With the direct-form filter this one replaced, some of these settings
+    // reached NaN within a second or two, and the plugin stayed broken (see STABILITY.md).
+    {
+        int runaway = 0, silent = 0;
+        for (double resonance : { 2.0, 5.0, 10.0, 20.0 })
+            for (double rate : { 5.0, 6.0, 7.0 })          // octaves above 1 Hz: 32, 64 and 128 Hz
+                for (double cutoff : { -2.0, 0.0, 2.0 }) {
+                    Instance inst;
+                    if (!inst.create(lib)) { ++silent; continue; }
+                    const std::pair<uint32_t, double> settings[] = {
+                        { kParamLpfResonance, resonance }, { kParamLpfCutoff, cutoff }, { kParamLfoRate, rate },
+                        { kParamLpfCutoffModSrc, 1.0 }, { kParamLpfCutoffModDepth, 4.0 },   // LFO 1, deepest
+                    };
+                    for (const auto& [param, value] : settings) sendParam(inst.plugin, param, value);
+                    clap_event_midi_t note{};
+                    note.header.size = sizeof(note);
+                    note.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+                    note.header.type = CLAP_EVENT_MIDI;
+                    note.data[0] = 0x90; note.data[1] = 57; note.data[2] = 100;
+                    const clap_event_header_t* events[] = { &note.header };
+                    bool finite = true;
+                    float peak = 0.0f;
+                    for (int block = 0; block < 47; ++block)   // two seconds
+                        for (float s : render(inst.plugin, 2048, events, block == 0 ? 1 : 0)) {
+                            finite = finite && std::isfinite(s);
+                            peak = std::max(peak, std::fabs(s));
+                        }
+                    if (!finite) ++runaway;
+                    else if (peak < 1e-4f) ++silent;
+                    inst.destroy();
+                }
+        std::printf("        fast LFO on the cutoff: %d of 36 settings ran away, %d silent\n", runaway, silent);
+        check(runaway == 0, "a fast LFO on the cutoff stays finite");
+        check(silent == 0, "a fast LFO on the cutoff still makes sound");
     }
 
     if (lib.handle != nullptr) {
