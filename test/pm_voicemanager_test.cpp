@@ -79,7 +79,8 @@ static void testChannelModeMessages(double sr, uint32_t N) {
       render(vm, 8);
       vm.handleMIDIMessage(pm::fromMidi1Bytes(0xB1, 120, 0));
       CHECK(vm.activeCount() == 0, "CC 120 drops its channel's voice immediately");
-      CHECK(render(vm, 4) < 1e-6f, "CC 120 is silent at once, with no release tail");
+      render(vm, int(0.006 * sr / N) + 1);   // its 5 ms fade
+      CHECK(render(vm, 4) == 0.0f, "CC 120 is silent after its 5 ms fade, with no release tail");
 
       vm.handleMIDIMessage(pm::makeNoteOn(60, 0x8000, 1));
       vm.handleMIDIMessage(pm::makeNoteOn(67, 0x8000, 2));

@@ -41,6 +41,15 @@ const void DeinitLPFilterModule(Module* module)
     module->state = nullptr;
 }
 
+const void ResetLPFilterModule(Module* module)
+{
+    auto* state = static_cast<LPFHelperStruct*>(module->state);
+    state->butterLowL.reset();
+    state->butterLowR.reset();
+    state->fmSlew1 = FMSlewLimiter();
+    state->fmSlew2 = FMSlewLimiter();
+}
+
 const void SampleRateLPFilterModule(Module* module, double newSampleRate)
 {
     auto* state = static_cast<LPFHelperStruct*>(module->state);
@@ -133,6 +142,8 @@ const KPBuffPair* ProcessLPFilterModule(uint64_t processCallID, uint32_t count, 
             lop[i + j] = ButterLow4::processWithCoeff(lip[i + j], bcL1, bcL2, stL) * compL;
             rop[i + j] = ButterLow4::processWithCoeff(rip[i + j], bcR1, bcR2, stR) * compR;
         }
+        ButterLow4::clearIfNotFinite(lop + i, n, stL);
+        ButterLow4::clearIfNotFinite(rop + i, n, stR);
 
         lfmp  += n;  rfmp  += n;
         lfmp2 += n;  rfmp2 += n;

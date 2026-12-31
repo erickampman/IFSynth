@@ -5,14 +5,20 @@
 //   2. at a fixed cutoff, the same response as the textbook bilinear biquads
 //   3. closing the cutoff fast, through the whole voice, never bursts out louder than the note
 //   4. a fast, deep sweep of the cutoff never runs away
+//   5. a reset empties the filter, and All Sound Off the filter and the output stage
+//   6. a NaN or infinity costs the filter a moment, not the voice, and never leaves it
 //
 // Parts 3 and 4 move the engine's cutoff parameter itself; they don't route a modulation source.
 // Prints "ALL PASS" on success; ctest looks for exactly that.
 
 #include "ButterLow4.hpp"
+#include "LPFilterModule.hpp"
+#include "ModuleInitSpecs.hpp"
+#include "PitchConverter.hpp"
 #include "VoiceManager.hpp"
 #include "pm_addresses.h"
 #include "pm_midi.h"
+#include "pm_param_data.h"
 #include "pm_params.h"
 
 #include <algorithm>
@@ -21,6 +27,7 @@
 #include <initializer_list>
 #include <limits>
 #include <memory>
+#include <utility>
 #include <vector>
 
 static int g_fails = 0;
@@ -217,6 +224,160 @@ static void testFastSweep(double sr) {
    if (!ok) ++g_fails;
 }
 
+// ---- 5, 6: reset and non-finite values --------------------------------------------------------------
+
+static void check(bool ok, const char* what) {
+   std::printf("%s%s\n", ok ? "ok: " : "FAIL: ", what);
+   if (!ok) ++g_fails;
+}
+
+static const KPBuffPair* passThrough(uint64_t, uint32_t, Module* m) { return &m->output; }
+
+// The filter on its own, with the reset the voices give it.
+struct FilterRig {
+   static constexpr uint32_t kN = 512;
+   static ModuleResetProc resetProc() {
+      for (const auto& spec : getModuleInitSpecs())
+         if (MODULE_KIND_FROM_ADDRESS(spec.id) == ModuleParamKindButterworthLowPassFilter) return spec.resetProc;
+      return nullptr;
+   }
+   PitchConverter pc{440.0};
+   Module src{lpf1Address, 48000.0, kN, nullptr, nullptr, nullptr, passThrough};
+   Module m{lpf1Address, 48000.0, kN, &lpfConstantsGroup, InitLPFilterModule, DeinitLPFilterModule, ProcessLPFilterModule,
+            nullptr, nullptr, resetProc(), SampleRateLPFilterModule};
+   uint64_t call = 0;
+   FilterRig() {
+      m.addParams(&lpfConstantsGroup);
+      m.setPitchConverter(&pc);
+      m.inputs[LPFParamItemInput].buffer   = &src.output;
+      m.inputs[LPFParamItemInput].upstream = &src;
+   }
+   float* inL() { return src.output.first->data; }
+   float* inR() { return src.output.second->data; }
+   const float* outL() { return m.output.first->data; }
+   const float* outR() { return m.output.second->data; }
+   void fill(float v) { std::fill_n(inL(), kN, v); std::fill_n(inR(), kN, v); }
+   void run() { ProcessLPFilterModule(++call, kN, &m); }
+   float peak() {   // infinity if anything isn't finite
+      float p = 0.0f;
+      for (uint32_t i = 0; i < kN; ++i) {
+         if (!std::isfinite(outL()[i]) || !std::isfinite(outR()[i])) return INFINITY;
+         p = std::fmax(p, std::fmax(std::fabs(outL()[i]), std::fabs(outR()[i])));
+      }
+      return p;
+   }
+};
+
+// Silence in, exact silence out.
+static void testReset() {
+   FilterRig r;
+   r.fill(0.5f);
+   r.run();
+   const float before = r.peak();
+   r.m.reset();
+   r.fill(0.0f);
+   r.run();
+   check(before > 0.1f && r.peak() == 0.0f, "after a reset the filter gives silence for silence");
+}
+
+// Bad samples in one channel: the output stays finite, and soon matches a filter that never met them.
+static void testBadSamples() {
+   const float inf = std::numeric_limits<float>::infinity(), big = std::numeric_limits<float>::max();
+   const struct { const char* name; float a, b; } bads[] = {
+      {"a NaN", std::numeric_limits<float>::quiet_NaN(), 0.0f}, {"infinity", inf, 0.0f},
+      {"both infinities", inf, -inf}, {"huge samples", big, big}};
+   for (const auto& bad : bads) {
+      FilterRig hit, clean;
+      bool finite = true;
+      float worst = 0.0f, loudest = 0.0f;
+      for (int k = 0; k < 200; ++k) {
+         for (FilterRig* r : {&hit, &clean})
+            for (uint32_t i = 0; i < FilterRig::kN; ++i)
+               r->inL()[i] = r->inR()[i] = 0.25f * (float)std::sin(2.0 * kPi * 110.0 * (k * (int)FilterRig::kN + (int)i) / 48000.0);
+         if (k == 5) { hit.inL()[100] = bad.a; hit.inL()[101] = bad.b; }
+         hit.run();
+         clean.run();
+         finite = finite && std::isfinite(hit.peak());
+         if (k == 199)
+            for (uint32_t i = 0; i < FilterRig::kN; ++i) {
+               worst   = std::fmax(worst, std::fabs(hit.outL()[i] - clean.outL()[i]));
+               loudest = std::fmax(loudest, std::fabs(clean.outL()[i]));
+            }
+      }
+      std::printf("   %s: %s, then off by %g of %g\n", bad.name, finite ? "finite" : "not finite", worst, loudest);
+      check(finite && loudest > 0.05f && worst < 1e-4f, "bad samples leave the filter working");
+   }
+}
+
+struct Instrument {
+   std::unique_ptr<VoiceManager> vm = std::make_unique<VoiceManager>(48000.0, 512);
+   Instrument() {
+      const std::pair<MIDIParamItem, int> settings[] = {
+         {MIDIParamItemVoiceCount, 1}, {MIDIParamItemChannelFilterValue, 0}, {MIDIParamItemGroupFilterValue, 0}};
+      for (const auto& [item, v] : settings)
+         vm->setVoiceManagerParameter(MODULE_PARAM_ADDRESS(ModuleParamKindMIDI, ModuleInstance1, item), (float)v);
+      // No glide: it would slide one note's pitch into the next.
+      for (const SlewParamItem item : {SlewParamItemRise, SlewParamItemFall})
+         vm->setParameter(MODULE_PARAM_FROM_BASE_AND_ITEM(slew1Address, item), 0.0f);
+   }
+   void set(LPFParamItem item, float v) { vm->setParameter(MODULE_PARAM_FROM_BASE_AND_ITEM(lpf1Address, item), v); }
+   void midi(uint8_t status, uint8_t a, uint8_t b) { vm->handleMIDIMessage(pm::fromMidi1Bytes(status, a, b)); }
+   float play(int blocks) {
+      float L[512], R[512], p = 0.0f;
+      for (int k = 0; k < blocks; ++k) {
+         std::fill_n(L, 512, 0.0f);
+         std::fill_n(R, 512, 0.0f);
+         vm->process(512, L, R);
+         for (int i = 0; i < 512; ++i) p = std::isfinite(L[i]) && std::isfinite(R[i]) ? std::fmax(p, std::fabs(L[i])) : INFINITY;
+      }
+      return p;
+   }
+};
+
+// A low note rings the nearly closed filter; after CC 120 a high note, which the filter all but
+// removes, must sound as it does on a fresh instrument, without the rest of the low one.
+static void testSoundOff() {
+   auto highNote = [](bool lowFirst) {
+      Instrument in;
+      in.set(LPFParamItemPitch, -3.0f);
+      in.set(LPFParamItemQ, 20.0f);
+      if (lowFirst) {
+         in.midi(0x90, 33, 127);
+         in.play(40);
+         in.midi(0xB0, 120, 0);
+         in.play(1);   // past its 5 ms fade
+      }
+      in.midi(0x90, 108, 100);
+      return in.play(12);
+   };
+   const float fresh = highNote(false), after = highNote(true);
+   std::printf("   high note: fresh %.5f, after a low note and CC 120 %.5f\n", fresh, after);
+   check(after < 1.5f * fresh + 1e-4f, "All Sound Off empties the filter and the output stage");
+}
+
+// Through the instrument: a NaN Q puts NaN in the filter. The held note must come back by itself, as
+// loud as one that never met it.
+static void testNaNNote() {
+   Instrument hit, clean;
+   for (Instrument* in : {&hit, &clean}) {
+      in->midi(0x90, 60, 100);
+      in->play(40);
+   }
+   hit.set(LPFParamItemQ, std::numeric_limits<float>::quiet_NaN());
+   hit.play(1);
+   const float during = hit.play(1);
+   hit.set(LPFParamItemQ, 1.0f);
+   clean.set(LPFParamItemQ, 1.0f);
+   clean.play(2);
+   const float loud = clean.play(1);
+   hit.play(20);
+   clean.play(20);
+   const float again = hit.play(20), want = clean.play(20);
+   std::printf("   held note: with a NaN Q %.3f of %.3f, after it %.3f of %.3f\n", during, loud, again, want);
+   check(loud > 0.01f && during < 0.5f * loud, "the test does put a NaN in the filter");
+   check(std::fabs(again - want) < 0.05f * want, "the held note comes back after a NaN");
+}
+
 int main() {
    testPoles();
    testResponse();
@@ -230,6 +391,11 @@ int main() {
          for (const Closing& c : closings) testClosing(sr, q, c);
       testFastSweep(sr);
    }
+
+   testReset();
+   testSoundOff();
+   testBadSamples();
+   testNaNNote();
 
    if (g_fails == 0) {
       std::printf("ALL PASS\n");

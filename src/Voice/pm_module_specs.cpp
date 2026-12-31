@@ -80,7 +80,7 @@ const std::vector<ModuleInitSpec>& getModuleInitSpecs() {
       // 24 dB/oct LPF, inserted IFSOsc → LPF → Combine(in1) in buildDefaultPatch. No MIDI/param
       // procs (all its params are plain scalars read each process); sample-rate proc resets state.
       {lpf1Address, &lpfConstantsGroup, InitLPFilterModule, DeinitLPFilterModule,
-       ProcessLPFilterModule, nullptr, nullptr, nullptr, SampleRateLPFilterModule},
+       ProcessLPFilterModule, nullptr, nullptr, ResetLPFilterModule, SampleRateLPFilterModule},
       {combine1Address, &combineConstantsGroup, nullptr, nullptr, ProcessCombineModule, nullptr,
        nullptr, nullptr, nullptr},
       // Combine 2 — oscillator mixer (Add mode, set in buildDefaultPatch): SinOsc + IFSOsc.
@@ -90,7 +90,7 @@ const std::vector<ModuleInitSpec>& getModuleInitSpecs() {
       {level1Address, &levelConstantsGroup, nullptr, nullptr, ProcessLevelModule, nullptr,
        nullptr, nullptr, nullptr},
       {finalAddress, &finalConstantsGroup, InitFinalModule, DeinitFinalModule, ProcessFinalModule,
-       MIDIFinalModule, nullptr, nullptr, SampleRateFinalModule},
+       MIDIFinalModule, nullptr, ResetFinalModule, SampleRateFinalModule},
    };
    return specs;
 }

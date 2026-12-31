@@ -69,6 +69,18 @@ public:
         return (float)stage(mid, blc2, st.band2, st.low2);
     }
 
+    // Call after each control block, with the block it wrote. A NaN or infinity would stay in the
+    // state for good, so then the filter starts again from empty and those samples become silence.
+    static inline void clearIfNotFinite(float* out, int n, ButterLow4State& st)
+    {
+        bool ok = std::isfinite(st.band1) && std::isfinite(st.low1) && std::isfinite(st.band2) && std::isfinite(st.low2);
+        for (int i = 0; i < n; ++i) ok &= std::isfinite(out[i]);
+        if (ok) return;
+        st.clear();
+        for (int i = 0; i < n; ++i)
+            if (!std::isfinite(out[i])) out[i] = 0.0f;
+    }
+
     static constexpr double kMinCutoffHz = 20.0;   // lowest cutoff the filter will run at
 
     static constexpr double K_STAGE_1 = 0.765367;
