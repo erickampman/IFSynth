@@ -11,7 +11,7 @@ All notable changes to IFSynth. Versions follow the git tags; the format is
   shows the value. On the pitch, fine-tuning and Depth knobs the ring fills from 0, which has a
   small mark at the top.
 - The CC # knobs turn in whole steps, and a click of the wheel is one step.
-- The output is 1.6 dB quieter, so the synths play at about the same level: about -18 dBFS RMS for
+- The output is 1.6 dB quieter, so the synths play at about the same level: about −18 dBFS RMS for
   the default patch's middle C at velocity 100. Presets and saved projects come out 1.6 dB quieter
   too.
 
