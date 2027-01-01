@@ -43,9 +43,9 @@ IFS Osc (× IFS level) ────────┘
 - **Presets**: factory presets in `Presets/*.json`, baked into the plugin at build time; in-UI
   help page (`Resources/help.html`).
 
-**Output.** The voices are summed and the stereo width applied, then a fixed output trim of −1.6 dB
+**Output.** The voices are summed and the stereo width applied, then a fixed output trim of −3.6 dB
 (`kOutputTrim` in `src/plugin.cpp`), after Master, brings IFSynth to the level the synths share:
-about −18 dBFS RMS over the loudest 400 ms of the default patch's middle C at velocity 100. Presets
+about −20 dBFS RMS over the loudest 400 ms of the default patch's middle C at velocity 100. Presets
 and saved projects move with it.
 
 MIDI notes are sample-accurate: `process()` splits rendering at each event's frame offset.
